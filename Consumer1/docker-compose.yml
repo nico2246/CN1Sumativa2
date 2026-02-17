@@ -1,0 +1,70 @@
+version: "3.8"
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  consumer-horarios-json:
+    build: ./Consumer2
+    container_name: consumer-horarios-json
+    environment:
+      RABBIT_HOST: rabbitmq
+      RABBIT_PORT: 5672
+      RABBIT_USER: guest
+      RABBIT_PASS: guest
+      OUTPUT_DIR: /app/out
+    volumes:
+      - ./out:/app/out
+    ports:
+      - "8081:8081"
+    depends_on:
+      - rabbitmq
+
+  consumer-ubicaciones-oracle:
+    build: ./Consumer1
+    container_name: consumer-ubicaciones-oracle
+    environment:
+      RABBIT_HOST: rabbitmq
+      RABBIT_PORT: 5672
+      RABBIT_USER: guest
+      RABBIT_PASS: guest
+
+      DB_URL: jdbc:oracle:thin:@cn1_high?TNS_ADMIN=/wallet
+      DB_USER: ADMIN
+      DB_PASS: ${DB_PASS}
+    volumes:
+      - ./wallet/Wallet_cn1:/wallet
+    ports:
+      - "8082:8082"
+    depends_on:
+      - rabbitmq
+
+  producer-gps:
+    build: ./ProducerGps
+    container_name: producer-gps
+    environment:
+      RABBIT_HOST: rabbitmq
+      RABBIT_PORT: 5672
+      RABBIT_USER: guest
+      RABBIT_PASS: guest
+    ports:
+      - "8083:8083"
+    depends_on:
+      - rabbitmq
+
+  producer-horarios:
+    build: ./ProducerHorarios
+    container_name: producer-horarios
+    environment:
+      RABBIT_HOST: rabbitmq
+      RABBIT_PORT: 5672
+      RABBIT_USER: guest
+      RABBIT_PASS: guest
+    ports:
+      - "8084:8084"
+    depends_on:
+      - rabbitmq
